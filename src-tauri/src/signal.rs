@@ -2,7 +2,7 @@ use v4l::buffer::Type;
 use v4l::io::mmap::Stream;
 use v4l::io::traits::CaptureStream;
 use v4l::Device;
-pub fn signal_active_check(path: &str) -> bool {
+pub fn is_active(path: &str) -> bool {
 
     //Is dev(Device) plugged in
     let Ok(dev) = Device::with_path(path)
