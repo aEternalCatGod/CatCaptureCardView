@@ -3,11 +3,11 @@ mod signal;
 #[cfg(target_os = "linux")]
 use webkit2gtk::{PermissionRequestExt, SettingsExt, WebViewExt};
 
-/// Tells the frontend if the capture card sends a picture.
+/// Tells the frontend if any camera or capture card sends a picture.
 /// The check blocks for a moment, so it runs on a blocking thread.
 #[tauri::command]
 async fn is_signal_active() -> bool {
-    tauri::async_runtime::spawn_blocking(|| signal::is_active(signal::DEVICE_PATH))
+    tauri::async_runtime::spawn_blocking(signal::is_any_active)
         .await
         .unwrap_or(false)
 }

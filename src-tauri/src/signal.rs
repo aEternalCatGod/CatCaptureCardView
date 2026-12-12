@@ -1,13 +1,53 @@
+use std::path::{Path, PathBuf};
 use v4l::buffer::Type;
 use v4l::io::mmap::Stream;
 use v4l::io::traits::CaptureStream;
 use v4l::Device;
 
-/// Capture card used to look for a picture.
-pub const DEVICE_PATH: &str =
-    "/dev/v4l/by-id/usb-Sonix_Technology_Co.__Ltd._Lenovo_FHD_Webcam_Audio_SN0001-video-index0";
+/// Folder with one stable name per video device (camera or capture card).
+const BY_ID_DIR: &str = "/dev/v4l/by-id";
 
-pub fn is_active(path: &str) -> bool {
+/// Returns the picture node of every video device on the system.
+/// The names in `by-id` stay the same after a restart, so the app finds a
+/// device again even when its `/dev/videoN` number changes.
+pub fn video_device_paths() -> Vec<PathBuf> {
+    let mut paths: Vec<PathBuf> = Vec::new();
+
+    if let Ok(entries) = std::fs::read_dir(BY_ID_DIR) {
+        for entry in entries.flatten() {
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+
+            // Some devices add a second node that only moves metadata, not
+            // pictures. Only the `index0` node can send frames.
+            if name.ends_with("-video-index0") {
+                paths.push(entry.path());
+            }
+        }
+    }
+
+    // Systems without `by-id` links still have plain nodes.
+    if paths.is_empty() {
+        for index in 0..32 {
+            let path = PathBuf::from(format!("/dev/video{index}"));
+
+            if path.exists() {
+                paths.push(path);
+            }
+        }
+    }
+
+    paths.sort();
+
+    paths
+}
+
+/// True when any camera or capture card sends a picture.
+pub fn is_any_active() -> bool {
+    video_device_paths().iter().any(|path| is_active(path))
+}
+
+pub fn is_active(path: &Path) -> bool {
 
     //Is dev(Device) plugged in
     let Ok(dev) = Device::with_path(path)
