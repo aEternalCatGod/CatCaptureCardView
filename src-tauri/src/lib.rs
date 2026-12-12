@@ -3,9 +3,13 @@ mod signal;
 #[cfg(target_os = "linux")]
 use webkit2gtk::{PermissionRequestExt, SettingsExt, WebViewExt};
 
+/// Tells the frontend if the capture card sends a picture.
+/// The check blocks for a moment, so it runs on a blocking thread.
 #[tauri::command]
-fn greet(name: &str) -> String {
-    format!("Hello, {}! You've been greeted from Rust!", name)
+async fn is_signal_active() -> bool {
+    tauri::async_runtime::spawn_blocking(|| signal::is_active(signal::DEVICE_PATH))
+        .await
+        .unwrap_or(false)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -34,7 +38,7 @@ pub fn run() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![greet])
+        .invoke_handler(tauri::generate_handler![is_signal_active])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

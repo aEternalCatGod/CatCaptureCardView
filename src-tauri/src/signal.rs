@@ -2,6 +2,11 @@ use v4l::buffer::Type;
 use v4l::io::mmap::Stream;
 use v4l::io::traits::CaptureStream;
 use v4l::Device;
+
+/// Capture card used to look for a picture.
+pub const DEVICE_PATH: &str =
+    "/dev/v4l/by-id/usb-Sonix_Technology_Co.__Ltd._Lenovo_FHD_Webcam_Audio_SN0001-video-index0";
+
 pub fn is_active(path: &str) -> bool {
 
     //Is dev(Device) plugged in
